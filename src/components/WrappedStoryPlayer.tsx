@@ -6,13 +6,10 @@ import {
   ChevronRight,
   Download,
   Flame,
-  GraduationCap,
-  MapPin,
   Pause,
   Play,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import type { WrappedAnalytics } from '../core/types';
@@ -20,10 +17,9 @@ import type { WrappedAnalytics } from '../core/types';
 interface WrappedStoryPlayerProps {
   analytics: WrappedAnalytics;
   compact?: boolean;
-  onRequestDetailHint?: () => void;
 }
 
-const TOTAL_SLIDES = 6;
+const TOTAL_SLIDES = 3;
 const SLIDE_DURATION_MS = 6500;
 
 function formatTry(amount: number): string {
@@ -41,7 +37,6 @@ function formatInt(n: number): string {
 export function WrappedStoryPlayer({
   analytics,
   compact = false,
-  onRequestDetailHint,
 }: WrappedStoryPlayerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -108,18 +103,12 @@ export function WrappedStoryPlayer({
   const slideTitles = [
     'ÖSYM Yatırımcısı',
     'Sınav Maratonu',
-    'Net & Sıralama',
-    'Sınav Turizmi',
-    'Yerleştirme Özeti',
     'Aday Personası',
   ];
 
   const cardGradients = [
     'from-[#052e2b] via-[#0c1d38] to-[#080914]',
     'from-[#3b0b2e] via-[#1c0f38] to-[#080914]',
-    'from-[#190e47] via-[#0d1d42] to-[#080914]',
-    'from-[#361d08] via-[#1d142c] to-[#080914]',
-    'from-[#062938] via-[#0c1a38] to-[#080914]',
     'from-[#1f103d] via-[#101c3a] to-[#080914]',
   ];
 
@@ -148,7 +137,7 @@ export function WrappedStoryPlayer({
 
           {/* Üst Hikaye İlerleme Çubukları */}
           <div className="relative z-20 px-4 pt-4">
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               {Array.from({ length: TOTAL_SLIDES }).map((_, idx) => (
                 <button
                   key={slideTitles[idx]}
@@ -199,16 +188,7 @@ export function WrappedStoryPlayer({
               >
                 {activeIndex === 0 && <CostCard analytics={analytics} />}
                 {activeIndex === 1 && <StreakCard analytics={analytics} />}
-                {activeIndex === 2 && (
-                  <EvolutionCard analytics={analytics} onRequestDetailHint={onRequestDetailHint} />
-                )}
-                {activeIndex === 3 && (
-                  <TourismCard analytics={analytics} onRequestDetailHint={onRequestDetailHint} />
-                )}
-                {activeIndex === 4 && (
-                  <PlacementCard analytics={analytics} onRequestDetailHint={onRequestDetailHint} />
-                )}
-                {activeIndex === 5 && <PersonaCard analytics={analytics} />}
+                {activeIndex === 2 && <PersonaCard analytics={analytics} />}
               </motion.div>
             </AnimatePresence>
 
@@ -393,263 +373,13 @@ function StreakCard({ analytics }: { analytics: WrappedAnalytics }) {
   );
 }
 
-function EvolutionCard({
-  analytics,
-  onRequestDetailHint,
-}: {
-  analytics: WrappedAnalytics;
-  onRequestDetailHint?: () => void;
-}) {
-  const hasDetails = analytics.highestScore || analytics.subjectSummaries.length > 0;
-
-  if (!hasDetails) {
-    return (
-      <div className="flex flex-1 flex-col justify-between">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/15 px-3 py-1 text-xs font-semibold text-indigo-300">
-            <TrendingUp className="h-3.5 w-3.5" />
-            Kart 3 · Net & Sıralama Evrimi
-          </div>
-          <h2 className="mt-3 text-2xl font-extrabold text-white">Detay Bekleniyor</h2>
-          <p className="mt-2 text-xs leading-relaxed text-slate-300">
-            Şu ana kadar AİS Sonuç Listesi tarandı. Ders netleri, en yüksek puan ve sıralama
-            sıçramanı görmek için listedeki sınavlardan en az birinin sonuç detayını açıp tara.
-          </p>
-        </div>
-        {onRequestDetailHint && (
-          <button
-            type="button"
-            onClick={onRequestDetailHint}
-            className="rounded-xl bg-indigo-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-indigo-300"
-          >
-            Sınav Detaylarını Nasıl Tararım?
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-1 flex-col justify-between">
-      <div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/15 px-3 py-1 text-xs font-semibold text-indigo-300">
-          <TrendingUp className="h-3.5 w-3.5" />
-          Kart 3 · Net & Sıralama Evrimi
-        </div>
-        <h2 className="mt-3 text-xl font-extrabold tracking-tight text-white">
-          {analytics.mostConsistentSubject
-            ? `${analytics.mostConsistentSubject.subject} Netlerin Hiç Şaşmadı`
-            : 'Puan ve Net Karnen'}
-        </h2>
-        {analytics.sharpestRankJump && (
-          <p className="mt-1 text-xs text-indigo-200">
-            {analytics.sharpestRankJump.fromYear} → {analytics.sharpestRankJump.toYear} arasında{' '}
-            <strong>{analytics.sharpestRankJump.scoreType}</strong> sıralamanda{' '}
-            <strong className="text-emerald-300">
-              {formatInt(analytics.sharpestRankJump.improvement)} kişi
-            </strong>{' '}
-            öne fırladın!
-          </p>
-        )}
-      </div>
-
-      <div className="my-2 grid grid-cols-2 gap-2">
-        {analytics.highestScore && (
-          <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <div className="text-[10px] text-indigo-200/75">Zirve Puan</div>
-            <div className="mt-0.5 text-xl font-black text-white">
-              {analytics.highestScore.score.toFixed(2)}
-            </div>
-            <div className="text-[10px] text-slate-400">
-              {analytics.highestScore.examLabel} ({analytics.highestScore.scoreType})
-            </div>
-          </div>
-        )}
-        {analytics.bestRank && analytics.bestRank.rank && (
-          <div className="rounded-xl border border-white/10 bg-black/30 p-3">
-            <div className="text-[10px] text-indigo-200/75">En İyi Sıralama</div>
-            <div className="mt-0.5 text-xl font-black text-emerald-300">
-              #{formatInt(analytics.bestRank.rank)}
-            </div>
-            <div className="text-[10px] text-slate-400">
-              {analytics.bestRank.examLabel} ({analytics.bestRank.scoreType})
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">
-          Ders Net Ortalamaları
-        </div>
-        {analytics.subjectSummaries.slice(0, 4).map((sub) => (
-          <div
-            key={sub.subject}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs"
-          >
-            <div>
-              <div className="font-semibold text-white">{sub.subject}</div>
-              <div className="text-[10px] text-slate-400">
-                En iyi: {sub.bestNet} net · İstikrar %{sub.consistencyScore}
-              </div>
-            </div>
-            <div className="text-right font-bold text-indigo-300">{sub.averageNet} ort.</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function TourismCard({
-  analytics,
-  onRequestDetailHint,
-}: {
-  analytics: WrappedAnalytics;
-  onRequestDetailHint?: () => void;
-}) {
-  const hasLocations = analytics.cities.length > 0 || analytics.buildings.length > 0;
-
-  return (
-    <div className="flex flex-1 flex-col justify-between">
-      <div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
-          <MapPin className="h-3.5 w-3.5" />
-          Kart 4 · Sınav Turizmi
-        </div>
-        <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white">
-          {hasLocations
-            ? `${analytics.cities.length} Şehir, ${Math.max(1, analytics.buildings.length)} Bina`
-            : 'Kampüs Rotan Henüz Boş'}
-        </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          {hasLocations
-            ? `Sınavlar için ${analytics.cities.length} farklı şehir gezdin: tam bir Kampüs Gezgini!`
-            : 'Sınav merkezi (il/bina) bilgisi sonuç detaylarından veya Başvurularım sayfasından okunur.'}
-        </p>
-      </div>
-
-      {hasLocations ? (
-        <>
-          <div className="my-3 flex flex-wrap gap-2">
-            {analytics.cityCounts.map((c) => (
-              <span
-                key={c.city}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-400/15 px-3 py-1.5 text-xs font-semibold text-amber-200"
-              >
-                <MapPin className="h-3 w-3" />
-                {c.city} ({c.count})
-              </span>
-            ))}
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">
-              Ter Döktüğün Sınav Binaları
-            </div>
-            <div className="max-h-40 space-y-1.5 overflow-hidden">
-              {analytics.buildings.slice(0, 4).map((b) => (
-                <div
-                  key={b}
-                  className="truncate rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-200"
-                >
-                  🏫 {b}
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : (
-        onRequestDetailHint && (
-          <button
-            type="button"
-            onClick={onRequestDetailHint}
-            className="rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
-          >
-            Sınav Detayı veya Başvurularım Tara
-          </button>
-        )
-      )}
-    </div>
-  );
-}
-
-function PlacementCard({
-  analytics,
-  onRequestDetailHint,
-}: {
-  analytics: WrappedAnalytics;
-  onRequestDetailHint?: () => void;
-}) {
-  const placement = analytics.primaryPlacement;
-
-  return (
-    <div className="flex flex-1 flex-col justify-between">
-      <div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400/15 px-3 py-1 text-xs font-semibold text-cyan-300">
-          <GraduationCap className="h-3.5 w-3.5" />
-          Kart 5 · Tercih & Yerleştirme
-        </div>
-        <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white">
-          {placement?.isPlaced ? 'Hedefe Varış' : 'Yerleştirme Kaydı Bekleniyor'}
-        </h2>
-      </div>
-
-      {placement?.isPlaced ? (
-        <>
-          <div className="my-3 rounded-2xl border border-cyan-400/25 bg-black/35 p-4">
-            <div className="text-[11px] font-medium text-cyan-300">
-              {placement.year} · {placement.examName}
-            </div>
-            <div className="mt-1.5 text-lg font-extrabold leading-snug text-white">
-              {placement.placedProgram}
-            </div>
-            {placement.institution && (
-              <div className="mt-1 text-xs font-medium text-slate-300">{placement.institution}</div>
-            )}
-            {placement.placementScore && (
-              <div className="mt-3 inline-block rounded-lg bg-cyan-400/15 px-2.5 py-1 text-xs font-semibold text-cyan-200">
-                Yerleştirme Puanı: {placement.placementScore.toFixed(2)}
-              </div>
-            )}
-          </div>
-
-          <p className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs leading-relaxed text-slate-200">
-            {placement.totalPreferences && placement.preferenceRank
-              ? `${placement.totalPreferences} tercihin arasından ${placement.preferenceRank}. sıradakini tek atışta vurdun.`
-              : placement.preferenceRank
-                ? `${placement.preferenceRank}. tercihine yerleştin — emeğinin karşılığını aldın!`
-                : 'Yerleştirme sonucun Wrapped hikayende ölümsüzleşti.'}
-          </p>
-        </>
-      ) : (
-        <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-slate-300">
-            Yerleştirme bilgisi görmek için AİS üzerinden <strong>Yerleştirmelerim</strong>{' '}
-            sayfanı açıp eklentiden tarayabilirsin.
-          </p>
-          {onRequestDetailHint && (
-            <button
-              type="button"
-              onClick={onRequestDetailHint}
-              className="rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-300"
-            >
-              Yerleştirmelerim Nasıl Eklenir?
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function PersonaCard({ analytics }: { analytics: WrappedAnalytics }) {
   const { persona } = analytics;
   return (
     <div className="flex flex-1 flex-col justify-between">
       <div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
-          Kart 6 · Final Aday Personası
+          Kart 3 · Final Aday Personası
         </div>
         <div className="mt-4 flex items-center gap-3">
           <div

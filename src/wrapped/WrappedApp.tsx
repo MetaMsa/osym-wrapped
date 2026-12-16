@@ -23,7 +23,6 @@ const AIS_SONUC_LISTELE_URL = 'https://ais.osym.gov.tr/Sonuc/Listele';
 
 export function WrappedApp() {
   const [dataset, setDataset] = useState<WrappedDataset>(EMPTY_DATASET);
-  const [showHintModal, setShowHintModal] = useState(false);
 
   const reloadStore = useCallback(async () => {
     const stored = await loadSessionDataset();
@@ -176,13 +175,10 @@ export function WrappedApp() {
           </div>
         </aside>
 
-        {/* Sağ Panel: 6 Hikaye Kartı */}
+        {/* Sağ Panel: 3 Hikaye Kartı */}
         <section className="flex flex-col items-center justify-center lg:col-span-7">
           {analytics.hasData ? (
-            <WrappedStoryPlayer
-              analytics={analytics}
-              onRequestDetailHint={() => setShowHintModal(true)}
-            />
+            <WrappedStoryPlayer analytics={analytics} />
           ) : (
             <div className="flex max-w-md flex-col items-center rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
@@ -192,7 +188,7 @@ export function WrappedApp() {
                 Hikayen Oluşturulmaya Hazır
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                AİS Sonuç Listesi sayfasını açıp eklentiyi çalıştırdığında 6 kartlık animasyonlu
+                AİS Sonuç Listesi sayfasını açıp eklentiyi çalıştırdığında 3 kartlık animasyonlu
                 ÖSYM Wrapped hikayen burada belirecek.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-2.5">
@@ -217,39 +213,6 @@ export function WrappedApp() {
           )}
         </section>
       </main>
-
-      {showHintModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="max-w-md rounded-3xl border border-white/15 bg-[#0e1222] p-6">
-            <h3 className="text-base font-extrabold text-white">
-              Sınav Detayları Nasıl Taranır?
-            </h3>
-            <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
-              <li>
-                1. Soldaki <strong>AİS Sınav Takip Listesi</strong>’nden bir sınavın{' '}
-                <em>Detaya Git</em> linkine tıkla (veya AİS’te istediğin sonuç/yerleştirme sayfasını
-                aç).
-              </li>
-              <li>
-                2. Sonuç belgesi ekrana geldiğinde tarayıcı sağ üstündeki{' '}
-                <strong>ÖSYM Wrapped</strong> eklenti ikonuna bas ve{' '}
-                <strong>“Bu Sayfayı Tara &amp; Ekle”</strong> butonuna tıkla.
-              </li>
-              <li>
-                3. Bu sekmeye dönüp <strong>RAM’i Yenile</strong> butonuna bas; netlerin, sıralaman
-                ve okul bilgilerin anında kartlara yansır!
-              </li>
-            </ol>
-            <button
-              type="button"
-              onClick={() => setShowHintModal(false)}
-              className="mt-5 w-full rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950"
-            >
-              Anladım
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
