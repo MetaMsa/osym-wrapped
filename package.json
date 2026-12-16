@@ -1,0 +1,31 @@
+{
+  "name": "osym-wrapped-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ÖSYM Wrapped — Aşama 2: Chrome / Edge Manifest V3 eklentisi (0 backend, 0 DB, ais.osym.gov.tr/Sonuc/Listele).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "framer-motion": "^12.0.0",
+    "html-to-image": "^1.11.13",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/chrome": "^0.0.314",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
