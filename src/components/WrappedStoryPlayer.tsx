@@ -127,8 +127,8 @@ export function WrappedStoryPlayer({
 
         <div
           ref={cardRef}
-          className={`relative overflow-hidden rounded-[28px] border border-white/15 bg-gradient-to-br ${cardGradients[activeIndex]} shadow-[0_24px_80px_rgba(0,0,0,0.65)] select-none ${
-            compact ? 'h-[560px] w-[315px]' : 'h-[640px] w-[360px]'
+          className={`relative overflow-hidden rounded-[28px] border border-white/15 bg-linear-to-br ${cardGradients[activeIndex]} shadow-[0_24px_80px_rgba(0,0,0,0.65)] select-none ${
+            compact ? 'h-140 w-78.75' : 'h-160 w-90'
           }`}
         >
           {/* Dekoratif arka plan ışıkları */}
@@ -302,7 +302,7 @@ function CostCard({ analytics }: { analytics: WrappedAnalytics }) {
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300"
+                className="h-full rounded-full bg-linear-to-r from-emerald-400 to-cyan-300"
                 style={{ width: `${Math.max(10, Math.round((item.nominalTry / maxFee) * 100))}%` }}
               />
             </div>
@@ -383,7 +383,7 @@ function PersonaCard({ analytics }: { analytics: WrappedAnalytics }) {
         </div>
         <div className="mt-4 flex items-center gap-3">
           <div
-            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${persona.accentGradient} text-3xl shadow-lg`}
+            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br ${persona.accentGradient} text-3xl shadow-lg`}
           >
             {persona.badgeEmoji}
           </div>
@@ -412,16 +412,6 @@ function PersonaCard({ analytics }: { analytics: WrappedAnalytics }) {
           <div className="text-[10px] text-slate-400">En Uzun Seri</div>
           <div className="text-lg font-extrabold text-pink-300">
             {analytics.longestStreakYears} Yıl
-          </div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-black/35 p-3">
-          <div className="text-[10px] text-slate-400">Şehir / Zirve</div>
-          <div className="text-lg font-extrabold text-amber-300">
-            {analytics.cities.length > 0
-              ? `${analytics.cities.length} Şehir`
-              : analytics.bestRank?.rank
-                ? `#${formatInt(analytics.bestRank.rank)}`
-                : `${analytics.activeYears.length} Yıl`}
           </div>
         </div>
       </div>

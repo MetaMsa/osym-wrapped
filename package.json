@@ -2,7 +2,7 @@
   "name": "osym-wrapped-extension",
   "version": "1.0.0",
   "private": true,
-  "description": "ÖSYM Wrapped — Aşama 2: Chrome / Edge Manifest V3 eklentisi (0 backend, 0 DB, ais.osym.gov.tr/Sonuc/Listele).",
+  "description": "ÖSYM Wrapped Extension",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -163,12 +163,12 @@ export function PopupApp() {
     dataset.listedExams.length + dataset.results.length + dataset.placements.length;
 
   return (
-    <div className="flex min-h-[480px] w-[380px] flex-col justify-between bg-[#07080f] p-4 text-slate-100">
+    <div className="flex min-h-120 w-95 flex-col justify-between bg-[#07080f] p-4 text-slate-100">
       <div>
         {/* Başlık */}
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-fuchsia-500 text-xs font-black text-slate-950">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-linear-to-br from-emerald-400 to-fuchsia-500 text-xs font-black text-slate-950">
               ÖW
             </div>
             <div>
@@ -191,7 +191,7 @@ export function PopupApp() {
         {!isOnAis || authStatus === 'not-osym' ? (
           <div className="mt-3 rounded-2xl border border-cyan-400/25 bg-cyan-400/10 p-3.5">
             <div className="text-xs font-bold text-cyan-200">
-              Adım 1: ÖSYM AİS Sonuç Listesini Aç
+              ÖSYM AİS Sonuç Listesini Aç
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
               Başlamak için <code className="text-white">ais.osym.gov.tr/Sonuc/Listele</code>{' '}
@@ -280,7 +280,7 @@ export function PopupApp() {
               {dataset.listedExams.map((exam) => (
                 <div
                   key={exam.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/4 px-2.5 py-2 text-[11px]"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-white">{exam.examName}</div>
@@ -319,7 +319,7 @@ export function PopupApp() {
           type="button"
           onClick={handleOpenWrappedStudio}
           disabled={totalCollected === 0}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-fuchsia-400 px-4 py-2.5 text-xs font-black text-slate-950 transition hover:opacity-95 disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-linear-to-r from-emerald-400 via-cyan-400 to-fuchsia-400 px-4 py-2.5 text-xs font-black text-slate-950 transition hover:opacity-95 disabled:opacity-40"
         >
           <Sparkles className="h-4 w-4" />
           Wrapped Hikayeni Aç

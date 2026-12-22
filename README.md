@@ -1,4 +1,4 @@
-# ÖSYM Wrapped — Chrome / Edge Eklentisi (Aşama 2)
+# ÖSYM Wrapped — Chrome / Edge Eklentisi
 
 **0 Sunucu · 0 Veritabanı · %100 İstemci Taraflı Manifest V3**
 
