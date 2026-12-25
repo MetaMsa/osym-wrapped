@@ -9,27 +9,62 @@ interface ExamFeesJson {
 
 const feesData = examFeesRaw as ExamFeesJson;
 
+function toAsciiUpper(text: string): string {
+  return text
+    .replace(/[İIıiîÎ]/g, 'I')
+    .replace(/[Üü]/g, 'U')
+    .replace(/[Öö]/g, 'O')
+    .replace(/[Şş]/g, 'S')
+    .replace(/[Çç]/g, 'C')
+    .replace(/[Ğğ]/g, 'G')
+    .toUpperCase();
+}
+
+/**
+ * Sınav kategorisini kullanıcı dostu Türkçe etiketle döndürür.
+ */
+export function formatCategoryLabel(category: ExamCategory): string {
+  switch (category) {
+    case 'MSU':
+      return 'MSÜ';
+    case 'E-YDS':
+      return 'e-YDS';
+    case 'YOKDIL':
+      return 'YÖKDİL';
+    case 'DIGER':
+      return 'Diğer';
+    default:
+      return category;
+  }
+}
+
 /**
  * Sınav metninden standart ÖSYM sınav kategorisini çıkarır.
  */
 export function detectExamCategory(examName: string): ExamCategory {
-  const upper = examName.toLocaleUpperCase('tr-TR');
+  const upper = toAsciiUpper(examName);
 
-  if (upper.includes('E-YDS') || upper.includes('ELEKTRONİK YABANCI DİL')) return 'E-YDS';
-  if (upper.includes('YÖKDİL') || upper.includes('YOKDIL')) return 'YOKDIL';
-  if (upper.includes('YDS')) return 'YDS';
-  if (upper.includes('MSÜ') || upper.includes('MSU') || upper.includes('MİLLİ SAVUNMA')) return 'MSU';
-  if (upper.includes('ALES')) return 'ALES';
+  if (upper.includes('E-YDS') || upper.includes('ELEKTRONIK YABANCI DIL')) return 'E-YDS';
+  if (
+    upper.includes('YOKDIL') ||
+    upper.includes('YOK-DIL') ||
+    upper.includes('YUKSEKOGRETIM KURUMLARI YABANCI DIL')
+  ) {
+    return 'YOKDIL';
+  }
+  if (/\bYDS\b/.test(upper)) return 'YDS';
+  if (/\bMSU\b/.test(upper) || upper.includes('MILLI SAVUNMA')) return 'MSU';
+  if (/\bALES\b/.test(upper)) return 'ALES';
   if (upper.includes('KPSS')) return 'KPSS';
-  if (upper.includes('DGS') || upper.includes('DİKEY GEÇİŞ')) return 'DGS';
-  if (upper.includes('TUS')) return 'TUS';
-  if (upper.includes('DUS')) return 'DUS';
-  if (upper.includes('YGS')) return 'YGS';
-  if (upper.includes('LYS')) return 'LYS';
-  if (upper.includes('TYT') && !upper.includes('YKS')) return 'TYT';
-  if (upper.includes('AYT') && !upper.includes('YKS')) return 'AYT';
-  if (upper.includes('YDT') && !upper.includes('YKS')) return 'YDT';
-  if (upper.includes('YKS') || upper.includes('YÜKSEKÖĞRETİM KURUMLARI SINAVI')) return 'YKS';
+  if (/\bDGS\b/.test(upper) || upper.includes('DIKEY GECIS')) return 'DGS';
+  if (/\bTUS\b/.test(upper)) return 'TUS';
+  if (/\bDUS\b/.test(upper)) return 'DUS';
+  if (/\bYGS\b/.test(upper)) return 'YGS';
+  if (/\bLYS\b/.test(upper)) return 'LYS';
+  if (/\bTYT\b/.test(upper) && !/\bYKS\b/.test(upper)) return 'TYT';
+  if (/\bAYT\b/.test(upper) && !/\bYKS\b/.test(upper)) return 'AYT';
+  if (/\bYDT\b/.test(upper) && !/\bYKS\b/.test(upper)) return 'YDT';
+  if (/\bYKS\b/.test(upper) || upper.includes('YUKSEKOGRETIM KURUMLARI SINAVI')) return 'YKS';
 
   return 'DIGER';
 }
@@ -38,7 +73,7 @@ export function detectExamCategory(examName: string): ExamCategory {
  * YKS oturum sayısını (TYT + AYT + YDT) sınav adından tahmin eder.
  */
 export function inferSessionCount(examName: string, category: ExamCategory): number {
-  const upper = examName.toLocaleUpperCase('tr-TR');
+  const upper = toAsciiUpper(examName);
   if (category === 'YKS') {
     let count = 0;
     if (upper.includes('TYT')) count += 1;

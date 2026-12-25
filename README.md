@@ -7,7 +7,6 @@ Bu depo, `https://ais.osym.gov.tr/Sonuc/Listele` sayfasına erişen pasif taray�
 ## Özellikler
 - Kullanıcı giriş yapmamışsa kendi e-Devlet/AİS bilgileriyle giriş yapmasını ister (asla şifre istemez).
 - Kullanıcının tıklamasıyla listelenen sınavları ve sonuç detaylarını yalnız aktif sekme DOM'undan okur (`fetch`/`XHR` yok).
-- T.C. Kimlik No, fotoğraf, barkod/kontrol kodu, telefon ve adres bilgilerini RAM'de maskeler.
 - Verileri yalnız `chrome.storage.session` (oturum RAM'i) üzerinde tutar.
 
 ## Komutlar & Tarayıcıya Yükleme

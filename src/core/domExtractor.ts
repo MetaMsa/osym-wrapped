@@ -20,7 +20,6 @@ export interface DomExtractionPayload {
   applications: ExamApplication[];
   results: ExamResult[];
   placements: PlacementRecord[];
-  maskedPiiCount: number;
   warnings: string[];
 }
 
@@ -29,10 +28,7 @@ export interface DomExtractionPayload {
  * enjekte edilir. Bu nedenle dış modüllerden/closure'lardan HİÇBİR değişken veya import
  * referansı almamalıdır — tamamen kendi içinde (self-contained) olmalıdır.
  *
- * Güvenlik ve KVKK kuralı:
- * - Kesinlikle fetch / XHR / ağ isteği yapmaz.
- * - <img> etiketlerini (aday fotoğrafı) okumaz.
- * - T.C. Kimlik No, barkod, kontrol kodu, telefon, e-posta ve adres bilgilerini yerinde maskeler.
+ * Kesinlikle fetch / XHR / ağ isteği yapmaz.
  */
 export function extractOsymPageInTab(
   targetDoc?: Document,
@@ -40,7 +36,8 @@ export function extractOsymPageInTab(
 ): DomExtractionPayload {
   const doc = targetDoc ?? document;
   const pageUrl = targetUrl ?? window.location.href;
-  const pageTitle = (doc.title || '').replace(/\s+/g, ' ').trim();
+  const cleanText = (raw: string): string => raw.replace(/\s+/g, ' ').trim();
+  const pageTitle = cleanText(doc.title || '');
   const lowerUrl = pageUrl.toLowerCase();
   const bodyText = doc.body?.innerText || doc.body?.textContent || '';
   const lowerBody = bodyText.toLocaleLowerCase('tr-TR');
@@ -66,48 +63,41 @@ export function extractOsymPageInTab(
     authStatus = 'unauthenticated';
   }
 
-  let maskedPiiCount = 0;
-
-  const maskPii = (raw: string): string => {
-    let out = raw.replace(/\s+/g, ' ').trim();
-    const patterns: Array<[RegExp, string]> = [
-      [/\b[1-9]\d{10}\b/g, '***********'],
-      [
-        /((?:Kontrol|Doğrulama|Barkod)\s*(?:Kodu|No|Numarası)?\s*[:\-]?\s*)([A-Z0-9-]{4,})/gi,
-        '$1***-****',
-      ],
-      [/(?:\+?90|0)?\s*\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b/g, '*** *** ** **'],
-      [/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '***@***.***'],
-    ];
-    for (const [regex, replacement] of patterns) {
-      out = out.replace(regex, (...args) => {
-        maskedPiiCount += 1;
-        if (replacement.includes('$1') && typeof args[1] === 'string') {
-          return `${args[1]}***-****`;
-        }
-        return replacement;
-      });
-    }
-    return out;
-  };
-
   const detectCategory = (text: string): ExamCategory => {
-    const u = text.toLocaleUpperCase('tr-TR');
-    if (u.includes('E-YDS') || u.includes('ELEKTRONİK YABANCI DİL')) return 'E-YDS';
-    if (u.includes('YÖKDİL') || u.includes('YOKDIL')) return 'YOKDIL';
-    if (u.includes('YDS')) return 'YDS';
-    if (u.includes('MSÜ') || u.includes('MSU') || u.includes('MİLLİ SAVUNMA')) return 'MSU';
-    if (u.includes('ALES')) return 'ALES';
-    if (u.includes('KPSS')) return 'KPSS';
-    if (u.includes('DGS') || u.includes('DİKEY GEÇİŞ')) return 'DGS';
-    if (u.includes('TUS')) return 'TUS';
-    if (u.includes('DUS')) return 'DUS';
-    if (u.includes('YGS')) return 'YGS';
-    if (u.includes('LYS')) return 'LYS';
-    if (u.includes('TYT') && !u.includes('YKS')) return 'TYT';
-    if (u.includes('AYT') && !u.includes('YKS')) return 'AYT';
-    if (u.includes('YDT') && !u.includes('YKS')) return 'YDT';
-    if (u.includes('YKS') || u.includes('YÜKSEKÖĞRETİM KURUMLARI')) return 'YKS';
+    // Görünmez boşlukları (NBSP vb.) ve noktalama işaretlerini boşluğa çevir
+    const u = ` ${text
+      .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ')
+      .replace(/[İIıiîÎ]/g, 'I')
+      .replace(/[ÜüûÛ]/g, 'U')
+      .replace(/[Öö]/g, 'O')
+      .replace(/[Şş]/g, 'S')
+      .replace(/[Çç]/g, 'C')
+      .replace(/[Ğğ]/g, 'G')
+      .replace(/[Ââ]/g, 'A')
+      .replace(/[^A-Za-z0-9]+/g, ' ')
+      .toUpperCase()} `;
+
+    if (u.includes(' E YDS ') || u.includes(' ELEKTRONIK YABANCI DIL ')) return 'E-YDS';
+    if (
+      u.includes(' YOKDIL ') ||
+      u.includes(' YOK DIL ') ||
+      u.includes(' YUKSEKOGRETIM KURUMLARI YABANCI DIL ')
+    ) {
+      return 'YOKDIL';
+    }
+    if (u.includes(' YDS ')) return 'YDS';
+    if (u.includes(' MSU ') || u.includes(' MILLI SAVUNMA ')) return 'MSU';
+    if (u.includes(' ALES ')) return 'ALES';
+    if (u.includes(' KPSS ') || u.includes(' KAMU PERSONEL SECME ')) return 'KPSS';
+    if (u.includes(' DGS ') || u.includes(' DIKEY GECIS ')) return 'DGS';
+    if (u.includes(' TUS ')) return 'TUS';
+    if (u.includes(' DUS ')) return 'DUS';
+    if (u.includes(' YGS ')) return 'YGS';
+    if (u.includes(' LYS ')) return 'LYS';
+    if (u.includes(' TYT ') && !u.includes(' YKS ')) return 'TYT';
+    if (u.includes(' AYT ') && !u.includes(' YKS ')) return 'AYT';
+    if (u.includes(' YDT ') && !u.includes(' YKS ')) return 'YDT';
+    if (u.includes(' YKS ') || u.includes(' YUKSEKOGRETIM KURUMLARI SINAVI ')) return 'YKS';
     return 'DIGER';
   };
 
@@ -153,21 +143,6 @@ export function extractOsymPageInTab(
     }
   };
 
-  const isPiiHeader = (h: string): boolean => {
-    const l = h.toLocaleLowerCase('tr-TR');
-    return (
-      l.includes('t.c.') ||
-      l.includes('tc kimlik') ||
-      l.includes('kimlik no') ||
-      l.includes('adı soyadı') ||
-      l.includes('fotoğraf') ||
-      l.includes('kontrol kodu') ||
-      l.includes('barkod') ||
-      l.includes('adres') ||
-      l.includes('telefon')
-    );
-  };
-
   const listedExams: ListedExamItem[] = [];
   const applications: ExamApplication[] = [];
   const results: ExamResult[] = [];
@@ -188,26 +163,25 @@ export function extractOsymPageInTab(
     return {
       authStatus,
       pageType: 'sonuc-listele',
-      pageTitle: maskPii(pageTitle || 'ÖSYM AİS'),
+      pageTitle: cleanText(pageTitle || 'ÖSYM AİS'),
       currentUrl: pageUrl,
       isSonucListelePage: false,
       listedExams,
       applications,
       results,
       placements,
-      maskedPiiCount,
       warnings,
     };
   }
 
-  const headingNodes = Array.from(doc.querySelectorAll('h1, h2, h3, .page-title, .baslik, caption'));
+  const headingNodes = Array.from(doc.querySelectorAll('h1, h2, h3, .page-title, .baslik, caption, td[data-surecid] div'));
   const headingContext = headingNodes
-    .map((n) => (n.textContent || '').replace(/\s+/g, ' ').trim())
+    .map((n) => cleanText(n.textContent || ''))
     .filter(Boolean)
     .join(' | ');
   const contextExamTitle =
     headingNodes
-      .map((n) => (n.textContent || '').replace(/\s+/g, ' ').trim())
+      .map((n) => cleanText(n.textContent || ''))
       .find((t) =>
         /\b(YKS|TYT|AYT|YDT|KPSS|ALES|YDS|E-YDS|YÖKDİL|DGS|MSÜ|YGS|LYS|TUS|DUS)\b/i.test(t),
       ) || pageTitle;
@@ -231,12 +205,12 @@ export function extractOsymPageInTab(
     /Sınav\s*Merkezi\s*[:\-]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü\s]+?)(?:\s*\/\s*([A-ZÇĞİÖŞÜa-zçğıöşü\s]+?))?(?:\n|\r|$)/i,
   );
   if (centerMatch) {
-    pageCity = maskPii(centerMatch[1]).split('/')[0]?.trim();
-    if (centerMatch[2]) pageDistrict = maskPii(centerMatch[2]).trim();
+    pageCity = cleanText(centerMatch[1]).split('/')[0]?.trim();
+    if (centerMatch[2]) pageDistrict = cleanText(centerMatch[2]);
   }
   const buildingMatch = bodyText.match(/(?:Bina|Okul)\s*(?:Adı)?\s*[:\-]\s*([^\n\r]{3,90})/i);
   if (buildingMatch) {
-    pageBuilding = maskPii(buildingMatch[1]);
+    pageBuilding = cleanText(buildingMatch[1]);
   }
 
   const detailScores: ScoreEntry[] = [];
@@ -248,7 +222,7 @@ export function extractOsymPageInTab(
     if (rows.length === 0) continue;
 
     const firstRowCells = Array.from(rows[0].querySelectorAll('th, td')).map((c) =>
-      (c.textContent || '').replace(/\s+/g, ' ').trim(),
+      cleanText(c.textContent || ''),
     );
     const hasTh = rows[0].querySelectorAll('th').length > 0;
     const headersLower = firstRowCells.map((h) => h.toLocaleLowerCase('tr-TR'));
@@ -256,21 +230,17 @@ export function extractOsymPageInTab(
     if (!hasTh && firstRowCells.length === 2) {
       for (const r of rows) {
         const cols = Array.from(r.querySelectorAll('td, th')).map((c) =>
-          (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          cleanText(c.textContent || ''),
         );
         if (cols.length < 2) continue;
         const label = cols[0].toLocaleLowerCase('tr-TR');
         const val = cols[1];
-        if (isPiiHeader(label)) {
-          maskedPiiCount += 1;
-          continue;
-        }
         if (label.includes('sınav merkezi') || label === 'il' || label.includes('il / ilçe')) {
-          const parts = maskPii(val).split('/').map((s) => s.trim());
+          const parts = cleanText(val).split('/').map((s) => s.trim());
           if (parts[0]) pageCity = parts[0];
           if (parts[1]) pageDistrict = parts[1];
         } else if (label.includes('bina') || label.includes('okul')) {
-          pageBuilding = maskPii(val);
+          pageBuilding = cleanText(val);
         } else if (
           label.includes('yerleştiği') ||
           label.includes('yerleşilen program') ||
@@ -279,10 +249,10 @@ export function extractOsymPageInTab(
           const isNotPlaced = val.toLocaleLowerCase('tr-TR').includes('yerleşemedi');
           placements.push({
             id: `ais-kv-place-${contextYear}-${placements.length}`,
-            examName: maskPii(contextExamTitle || 'ÖSYM Yerleştirme'),
+            examName: cleanText(contextExamTitle || 'ÖSYM Yerleştirme'),
             category: detectCategory(contextExamTitle || 'YKS'),
             year: contextYear,
-            placedProgram: isNotPlaced ? undefined : maskPii(val),
+            placedProgram: isNotPlaced ? undefined : cleanText(val),
             isPlaced: !isNotPlaced,
             source: 'ais-dom',
           });
@@ -291,30 +261,15 @@ export function extractOsymPageInTab(
       continue;
     }
 
-    if (
-      headersLower.some((h) => h.includes('t.c.') || h.includes('kimlik')) &&
-      !headersLower.some((h) => h.includes('sınav') || h.includes('puan') || h.includes('doğru'))
-    ) {
-      maskedPiiCount += 1;
-      continue;
-    }
-
     const dataRows = rows.slice(1);
     const findCol = (...keywords: string[]): number => {
-      const exactIdx = headersLower.findIndex(
-        (h) => !isPiiHeader(h) && keywords.some((k) => h === k),
-      );
+      const exactIdx = headersLower.findIndex((h) => keywords.some((k) => h === k));
       if (exactIdx !== -1) return exactIdx;
-      return headersLower.findIndex(
-        (h) => !isPiiHeader(h) && keywords.some((k) => h.includes(k)),
-      );
+      return headersLower.findIndex((h) => keywords.some((k) => h.includes(k)));
     };
     const findColExcluding = (keywords: string[], exclude: string[]): number =>
       headersLower.findIndex(
-        (h) =>
-          !isPiiHeader(h) &&
-          !exclude.some((ex) => h.includes(ex)) &&
-          keywords.some((k) => h.includes(k)),
+        (h) => !exclude.some((ex) => h.includes(ex)) && keywords.some((k) => h.includes(k)),
       );
 
     const isSubjectTable =
@@ -326,9 +281,9 @@ export function extractOsymPageInTab(
       findCol('yerleştiği', 'yerleşilen', 'program') !== -1 ||
       findCol('tercih sırası', 'tercih') !== -1;
     const isResultsListTable =
-      (isSonucListelePage && findCol('sınav', 'açıklama', 'sonuç') !== -1) ||
-      (findCol('sınav adı', 'sınav') !== -1 &&
-        (findCol('açıklanma') !== -1 || findCol('sonuç') !== -1 || findCol('işlem') !== -1));
+      (isSonucListelePage && findCol('sonuç adı', 'sınav adı', 'sınav') !== -1) ||
+      (findCol('sonuç adı', 'sınav adı', 'sınav') !== -1 &&
+        findCol('açıklama tarihi', 'açıklanma tarihi', 'açıklama', 'açıklanma', 'işlem') !== -1);
     const isApplicationTable =
       !isResultsListTable &&
       findCol('sınav adı', 'sınav') !== -1 &&
@@ -342,10 +297,10 @@ export function extractOsymPageInTab(
 
       for (const r of dataRows) {
         const cells = Array.from(r.querySelectorAll('td, th')).map((c) =>
-          (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          cleanText(c.textContent || ''),
         );
         if (cells.length < 3) continue;
-        const subjectName = maskPii(cells[testCol] || '');
+        const subjectName = cleanText(cells[testCol] || '');
         if (!subjectName || subjectName.toLocaleLowerCase('tr-TR').includes('toplam')) continue;
         const correct = parseNumber(cells[correctCol] ?? '') ?? 0;
         const wrong = wrongCol !== -1 ? (parseNumber(cells[wrongCol] ?? '') ?? 0) : 0;
@@ -366,10 +321,10 @@ export function extractOsymPageInTab(
 
       for (const r of dataRows) {
         const cells = Array.from(r.querySelectorAll('td, th')).map((c) =>
-          (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          cleanText(c.textContent || ''),
         );
         if (cells.length < 2) continue;
-        const scoreType = maskPii(cells[typeCol] || '');
+        const scoreType = cleanText(cells[typeCol] || '');
         const score = scoreCol !== -1 ? parseNumber(cells[scoreCol] ?? '') : undefined;
         if (!scoreType || score === undefined) continue;
         const rank = rankCol !== -1 ? parseInteger(cells[rankCol] ?? '') : undefined;
@@ -391,14 +346,14 @@ export function extractOsymPageInTab(
 
       for (const r of dataRows) {
         const cells = Array.from(r.querySelectorAll('td, th')).map((c) =>
-          (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          cleanText(c.textContent || ''),
         );
         if (cells.length < 2) continue;
-        const examName = maskPii(
+        const examName = cleanText(
           (examCol !== -1 ? cells[examCol] : contextExamTitle) || 'ÖSYM Yerleştirme',
         );
-        const prog = progCol !== -1 ? maskPii(cells[progCol] || '') : '';
-        const inst = instCol !== -1 ? maskPii(cells[instCol] || '') : undefined;
+        const prog = progCol !== -1 ? cleanText(cells[progCol] || '') : '';
+        const inst = instCol !== -1 ? cleanText(cells[instCol] || '') : undefined;
         const year =
           (yearCol !== -1 ? parseYear(cells[yearCol] || '') : undefined) ??
           parseYear(examName) ??
@@ -424,22 +379,24 @@ export function extractOsymPageInTab(
 
     if (isResultsListTable) {
       detectedPageType = 'sonuc-listele';
-      const examCol = Math.max(0, findCol('sınav adı', 'sınav', 'açıklama'));
-      const dateCol = findCol('tarih', 'açıklanma', 'yıl');
+      const examCol = Math.max(
+        0,
+        findColExcluding(['sonuç adı', 'sınav adı', 'sınav'], ['tarih']),
+      );
+      const dateCol = findCol('açıklama tarihi', 'açıklanma tarihi', 'tarih', 'yıl');
 
       for (const r of dataRows) {
         const cellEls = Array.from(r.querySelectorAll('td, th'));
-        const cells = cellEls.map((c) => (c.textContent || '').replace(/\s+/g, ' ').trim());
+        const cells = cellEls.map((c) => cleanText(c.textContent || ''));
         if (cells.length === 0) continue;
 
-        const examName = maskPii(cells[examCol] || '');
+        const examName = cleanText(cells[examCol] || '');
         if (!examName || examName.length < 3) continue;
 
         const rawDate = dateCol !== -1 ? cells[dateCol] || '' : '';
         const year = parseYear(`${examName} ${rawDate}`) ?? contextYear;
         const category = detectCategory(examName);
 
-        // Satırdaki sonuç detay linkini yakala (kullanıcı tıkladığında açmak için)
         const anchor =
           r.querySelector('a[href*="Sonuc"]') ||
           r.querySelector('a[href*="sonuc"]') ||
@@ -447,13 +404,28 @@ export function extractOsymPageInTab(
         const detailUrl = resolveSameOriginUrl(anchor?.getAttribute('href') ?? null);
 
         const itemId = `${category}-${year}-${examName.toLocaleLowerCase('tr-TR').replace(/\s+/g, '-')}`;
+        const lowerExamName = examName.toLocaleLowerCase('tr-TR');
+        const isPlacementEntry =
+          lowerExamName.includes('yerleştirme') || lowerExamName.includes('tercih');
+
+        if (isPlacementEntry) {
+          placements.push({
+            id: `ais-list-place-${itemId}`,
+            examName,
+            category,
+            year,
+            isPlaced: true,
+            source: 'ais-dom',
+          });
+          continue;
+        }
 
         listedExams.push({
           id: itemId,
           examName,
           category,
           year,
-          announcedDate: rawDate ? maskPii(rawDate) : undefined,
+          announcedDate: rawDate ? cleanText(rawDate) : undefined,
           detailUrl,
           detailScanned: false,
         });
@@ -463,7 +435,7 @@ export function extractOsymPageInTab(
           examName,
           category,
           year,
-          date: rawDate ? maskPii(rawDate) : undefined,
+          date: rawDate ? cleanText(rawDate) : undefined,
           status: 'Sonuç Listelendi',
           source: 'ais-dom',
         });
@@ -482,15 +454,15 @@ export function extractOsymPageInTab(
 
       for (const r of dataRows) {
         const cells = Array.from(r.querySelectorAll('td, th')).map((c) =>
-          (c.textContent || '').replace(/\s+/g, ' ').trim(),
+          cleanText(c.textContent || ''),
         );
         if (cells.length < 2) continue;
-        const examName = maskPii(cells[examCol] || '');
+        const examName = cleanText(cells[examCol] || '');
         if (!examName) continue;
         const rawDate = dateCol !== -1 ? cells[dateCol] || '' : '';
         const year = parseYear(`${examName} ${rawDate}`) ?? contextYear;
         const category = detectCategory(examName);
-        const centerRaw = centerCol !== -1 ? maskPii(cells[centerCol] || '') : '';
+        const centerRaw = centerCol !== -1 ? cleanText(cells[centerCol] || '') : '';
         const centerParts = centerRaw.split('/').map((s) => s.trim());
 
         applications.push({
@@ -498,12 +470,12 @@ export function extractOsymPageInTab(
           examName,
           category,
           year,
-          date: rawDate ? maskPii(rawDate) : undefined,
+          date: rawDate ? cleanText(rawDate) : undefined,
           feePaid: feeCol !== -1 ? parseNumber(cells[feeCol] ?? '') : undefined,
           city: centerParts[0] || undefined,
           district: centerParts[1] || undefined,
-          building: buildingCol !== -1 ? maskPii(cells[buildingCol] || '') : undefined,
-          status: statusCol !== -1 ? maskPii(cells[statusCol] || '') : undefined,
+          building: buildingCol !== -1 ? cleanText(cells[buildingCol] || '') : undefined,
+          status: statusCol !== -1 ? cleanText(cells[statusCol] || '') : undefined,
           source: 'ais-dom',
         });
       }
@@ -512,7 +484,7 @@ export function extractOsymPageInTab(
 
   if (detailScores.length > 0 || detailSubjects.length > 0) {
     detectedPageType = 'sonuc-detay';
-    const examName = maskPii(contextExamTitle || 'ÖSYM Sınav Sonucu');
+    const examName = cleanText(contextExamTitle || 'ÖSYM Sınav Sonucu');
     results.push({
       id: `ais-res-${detectCategory(examName)}-${contextYear}`,
       examName,
@@ -541,14 +513,13 @@ export function extractOsymPageInTab(
   return {
     authStatus,
     pageType: detectedPageType,
-    pageTitle: maskPii(pageTitle || 'ÖSYM AİS'),
+    pageTitle: cleanText(pageTitle || 'ÖSYM AİS'),
     currentUrl: pageUrl,
     isSonucListelePage,
     listedExams,
     applications,
     results,
     placements,
-    maskedPiiCount,
     warnings,
   };
 }

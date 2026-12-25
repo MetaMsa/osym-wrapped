@@ -9,7 +9,6 @@ export const EMPTY_DATASET: WrappedDataset = {
   results: [],
   placements: [],
   scannedPages: [],
-  maskedPiiCount: 0,
 };
 
 let inMemoryFallback: WrappedDataset = structuredClone(EMPTY_DATASET);
@@ -113,7 +112,6 @@ export async function appendDomExtractionToSession(
     results: [...base.results, ...payload.results],
     placements: [...base.placements, ...payload.placements],
     scannedPages: [...base.scannedPages, pageSummary],
-    maskedPiiCount: base.maskedPiiCount + payload.maskedPiiCount,
   };
 
   await saveSessionDataset(next);

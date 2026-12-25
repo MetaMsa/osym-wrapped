@@ -102,7 +102,6 @@ export interface WrappedDataset {
   results: ExamResult[];
   placements: PlacementRecord[];
   scannedPages: ScannedPageSummary[];
-  maskedPiiCount: number;
 }
 
 export interface YearlyFeeBreakdown {
@@ -164,7 +163,7 @@ export interface WrappedAnalytics {
   activeYears: number[];
   longestStreakYears: number;
   streakRangeLabel: string;
-  categoryCounts: Array<{ category: ExamCategory; count: number }>;
+  categoryCounts: Array<{ category: ExamCategory; count: number; percentage: number }>;
   highestScore?: ScoreEvolutionPoint;
   bestRank?: ScoreEvolutionPoint;
   sharpestRankJump?: {
@@ -186,5 +185,4 @@ export interface WrappedAnalytics {
   primaryPlacement?: PlacementRecord;
   totalPlacementsCount: number;
   persona: CandidatePersona;
-  maskedPiiCount: number;
 }

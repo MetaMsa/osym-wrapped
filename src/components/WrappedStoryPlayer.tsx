@@ -8,15 +8,15 @@ import {
   Flame,
   Pause,
   Play,
-  ShieldCheck,
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { formatCategoryLabel } from '../core/examFees';
 import type { WrappedAnalytics } from '../core/types';
 
 interface WrappedStoryPlayerProps {
   analytics: WrappedAnalytics;
-  compact?: boolean;
+  isOpen: boolean;
 }
 
 const TOTAL_SLIDES = 3;
@@ -30,13 +30,9 @@ function formatTry(amount: number): string {
   }).format(amount);
 }
 
-function formatInt(n: number): string {
-  return new Intl.NumberFormat('tr-TR').format(n);
-}
-
 export function WrappedStoryPlayer({
   analytics,
-  compact = false,
+  isOpen,
 }: WrappedStoryPlayerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -120,16 +116,14 @@ export function WrappedStoryPlayer({
           type="button"
           onClick={goPrev}
           aria-label="Önceki kart"
-          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:bg-white/15"
+          className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:bg-white/15"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
 
         <div
           ref={cardRef}
-          className={`relative overflow-hidden rounded-[28px] border border-white/15 bg-linear-to-br ${cardGradients[activeIndex]} shadow-[0_24px_80px_rgba(0,0,0,0.65)] select-none ${
-            compact ? 'h-140 w-78.75' : 'h-160 w-90'
-          }`}
+          className={`relative overflow-hidden rounded-[28px] border border-white/15 bg-linear-to-br ${cardGradients[activeIndex]} shadow-[0_24px_80px_rgba(0,0,0,0.65)] select-none h-160 w-90`}
         >
           {/* Dekoratif arka plan ışıkları */}
           <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
@@ -147,13 +141,12 @@ export function WrappedStoryPlayer({
                   className="h-1 overflow-hidden rounded-full bg-white/20"
                 >
                   <div
-                    className={`h-full rounded-full bg-white transition-all duration-300 ${
-                      idx < activeIndex
-                        ? 'w-full'
-                        : idx === activeIndex
-                          ? 'w-full animate-pulse'
-                          : 'w-0'
-                    }`}
+                    className={`h-full rounded-full bg-white transition-all duration-300 ${idx < activeIndex
+                      ? 'w-full'
+                      : idx === activeIndex
+                        ? 'w-full animate-pulse'
+                        : 'w-0'
+                      }`}
                   />
                 </button>
               ))}
@@ -163,10 +156,6 @@ export function WrappedStoryPlayer({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur-sm">
                 <Sparkles className="h-3 w-3 text-emerald-300" />
                 ÖSYM WRAPPED
-              </span>
-              <span className="inline-flex items-center gap-1 text-white/70">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-                PII Maskeli
               </span>
             </div>
           </div>
@@ -204,14 +193,14 @@ export function WrappedStoryPlayer({
           type="button"
           onClick={goNext}
           aria-label="Sonraki kart"
-          className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:bg-white/15"
+          className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition hover:bg-white/15"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Kontrol Çubuğu */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className={`flex flex-wrap items-center justify-center gap-2 ${!isOpen ? 'flex' : 'hidden'}`}>
         <button
           type="button"
           onClick={() => setIsPaused((p) => !p)}
@@ -235,17 +224,16 @@ export function WrappedStoryPlayer({
       </div>
 
       {/* Kart Seçici Haplar */}
-      <div className="flex flex-wrap justify-center gap-1.5">
+      <div className={`flex flex-wrap justify-center gap-1.5 ${!isOpen ? 'flex' : 'hidden'}`}>
         {slideTitles.map((title, idx) => (
           <button
             key={title}
             type="button"
             onClick={() => setActiveIndex(idx)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-              idx === activeIndex
-                ? 'bg-white text-slate-950'
-                : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
-            }`}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${idx === activeIndex
+              ? 'bg-white text-slate-950'
+              : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200'
+              }`}
           >
             {idx + 1}. {title}
           </button>
@@ -314,6 +302,34 @@ function CostCard({ analytics }: { analytics: WrappedAnalytics }) {
 }
 
 function StreakCard({ analytics }: { analytics: WrappedAnalytics }) {
+  const maxCount = Math.max(1, ...analytics.categoryCounts.map((c) => c.count));
+  const topCategories =
+    analytics.categoryCounts.length <= 4
+      ? analytics.categoryCounts.map((item) => ({
+        key: item.category,
+        label: formatCategoryLabel(item.category),
+        count: item.count,
+        percentage: item.percentage,
+      }))
+      : [
+        ...analytics.categoryCounts.slice(0, 3).map((item) => ({
+          key: item.category,
+          label: formatCategoryLabel(item.category),
+          count: item.count,
+          percentage: item.percentage,
+        })),
+        {
+          key: 'OTHER_TAIL',
+          label: `Diğer (${analytics.categoryCounts.length - 3} tür)`,
+          count: analytics.categoryCounts
+            .slice(3)
+            .reduce((sum, item) => sum + item.count, 0),
+          percentage: analytics.categoryCounts
+            .slice(3)
+            .reduce((sum, item) => sum + item.percentage, 0),
+        },
+      ];
+
   return (
     <div className="flex flex-1 flex-col justify-between">
       <div>
@@ -355,17 +371,24 @@ function StreakCard({ analytics }: { analytics: WrappedAnalytics }) {
         <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">
           Kategori Dağılımın
         </div>
-        <div className="flex flex-wrap gap-2">
-          {analytics.categoryCounts.map((item) => (
-            <span
-              key={item.category}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-pink-300/20 bg-pink-500/15 px-3 py-1.5 text-xs font-semibold text-white"
-            >
-              <span>{item.category}</span>
-              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px]">
-                ×{item.count}
-              </span>
-            </span>
+        <div className="space-y-2">
+          {topCategories.map((item) => (
+            <div key={item.key} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-200">{item.label}</span>
+                <span className="font-semibold text-pink-300">
+                  {item.count} sınav (%{item.percentage})
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-linear-to-r from-pink-400 to-fuchsia-400"
+                  style={{
+                    width: `${Math.max(12, Math.round((item.count / Math.max(maxCount, item.count)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
           ))}
         </div>
       </div>
@@ -414,10 +437,6 @@ function PersonaCard({ analytics }: { analytics: WrappedAnalytics }) {
             {analytics.longestStreakYears} Yıl
           </div>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-[11px] text-emerald-200">
-        🔒 {analytics.maskedPiiCount} hassas alan (T.C., barkod vb.) otomatik maskelendi.
       </div>
     </div>
   );

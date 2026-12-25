@@ -1,7 +1,6 @@
 import type { WrappedDataset } from './types';
 
 export const DEMO_DATASET: WrappedDataset = {
-  maskedPiiCount: 14,
   scannedPages: [
     {
       id: 'demo-page-1',

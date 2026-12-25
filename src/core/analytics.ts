@@ -1,4 +1,9 @@
-import { adjustFeeToBaseYear, inferSessionCount, lookupExamFeeTry } from './examFees';
+import {
+  adjustFeeToBaseYear,
+  formatCategoryLabel,
+  inferSessionCount,
+  lookupExamFeeTry,
+} from './examFees';
 import type {
   CandidatePersona,
   ExamApplication,
@@ -273,12 +278,22 @@ export function computeWrappedAnalytics(dataset: WrappedDataset): WrappedAnalyti
         : `${streakStart}–${streakEnd}`;
 
   const catCounter = new Map<ExamCategory, number>();
-  for (const app of applications) {
-    catCounter.set(app.category, (catCounter.get(app.category) ?? 0) + 1);
+  const categorySource = applications.length > 0 ? applications : listedExams;
+  for (const item of categorySource) {
+    catCounter.set(item.category, (catCounter.get(item.category) ?? 0) + 1);
   }
+  const totalCategoryExams = Math.max(1, categorySource.length);
   const categoryCounts = Array.from(catCounter.entries())
-    .map(([category, count]) => ({ category, count }))
-    .sort((a, b) => b.count - a.count);
+    .map(([category, count]) => ({
+      category,
+      count,
+      percentage: Math.round((count / totalCategoryExams) * 100),
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        formatCategoryLabel(a.category).localeCompare(formatCategoryLabel(b.category), 'tr-TR'),
+    );
 
   // 3. Net ve Sıralama Evrimi
   const scoreTimeline: ScoreEvolutionPoint[] = [];
@@ -449,6 +464,5 @@ export function computeWrappedAnalytics(dataset: WrappedDataset): WrappedAnalyti
     primaryPlacement,
     totalPlacementsCount: placements.length,
     persona,
-    maskedPiiCount: dataset.maskedPiiCount,
   };
 }
