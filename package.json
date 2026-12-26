@@ -1,6 +1,6 @@
 {
   "name": "osym-wrapped-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "ÖSYM Wrapped Extension",
   "type": "module",
